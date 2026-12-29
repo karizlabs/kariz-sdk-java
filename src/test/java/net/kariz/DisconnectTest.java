@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BooleanSupplier;
 import net.kariz.internal.Target;
+import net.kariz.internal.Transport;
 import net.kariz.queue.ConsumeOptions;
 import net.kariz.queue.Queue;
 import net.kariz.queue.QueueStats;
@@ -32,11 +33,16 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 @Timeout(60)
 class DisconnectTest {
 
-    /** Raw TCP relay so dropping connections severs HTTP/2 streams just like a network blip. */
+    /**
+     * Raw TCP relay so dropping connections severs HTTP/2 streams just like a network blip.
+     * The SDK always connects to the local proxy over plaintext; when the upstream endpoint
+     * uses TLS (e.g. kariz.net:443), the proxy terminates TLS towards the upstream itself.
+     */
     private static final class TcpProxy implements AutoCloseable {
         final ServerSocket server;
         final String upstreamHost;
         final int upstreamPort;
+        final boolean upstreamSecure;
         final List<Socket> sockets = new CopyOnWriteArrayList<>();
         volatile boolean closed;
 
@@ -48,6 +54,7 @@ class DisconnectTest {
             int port = Integer.parseInt(address.substring(colon + 1));
             this.upstreamHost = host;
             this.upstreamPort = port;
+            this.upstreamSecure = t.secure();
             this.server = new ServerSocket(0, 50, java.net.InetAddress.getByName("127.0.0.1"));
             Thread acceptor = new Thread(this::acceptLoop, "tcp-proxy-accept");
             acceptor.setDaemon(true);
@@ -58,12 +65,39 @@ class DisconnectTest {
             return "http://127.0.0.1:" + server.getLocalPort();
         }
 
+        private Socket connectUpstream() throws IOException {
+            if (upstreamSecure) {
+                var factory = (javax.net.ssl.SSLSocketFactory) javax.net.ssl.SSLSocketFactory.getDefault();
+                var ssl = (javax.net.ssl.SSLSocket) factory.createSocket(upstreamHost, upstreamPort);
+                var params = ssl.getSSLParameters();
+                params.setEndpointIdentificationAlgorithm("HTTPS");
+                params.setApplicationProtocols(new String[] {"h2"});
+                ssl.setSSLParameters(params);
+                ssl.setSoTimeout(10_000);
+                ssl.startHandshake();
+                ssl.setSoTimeout(0);
+                return ssl;
+            }
+            Socket socket = new Socket();
+            socket.connect(new InetSocketAddress(upstreamHost, upstreamPort), 10_000);
+            return socket;
+        }
+
         private void acceptLoop() {
             while (!closed) {
                 try {
                     Socket client = server.accept();
-                    Socket upstream = new Socket();
-                    upstream.connect(new InetSocketAddress(upstreamHost, upstreamPort));
+                    Socket upstream;
+                    try {
+                        upstream = connectUpstream();
+                    } catch (IOException e) {
+                        try {
+                            client.close();
+                        } catch (IOException ignored) {
+                            // best effort
+                        }
+                        continue;
+                    }
                     sockets.add(client);
                     sockets.add(upstream);
                     Thread a = new Thread(() -> pipe(client, upstream), "tcp-proxy-c2u");
@@ -129,9 +163,18 @@ class DisconnectTest {
     void keepsAckWhenConnectionDrops() throws Exception {
         String rawUrl = System.getenv("KARIZ_TEST_URL");
         String key = System.getenv("KARIZ_TEST_KEY");
-        try (TcpProxy proxy = new TcpProxy(rawUrl);
-             Kariz kariz = new Kariz(new KarizOptions().setApiKey(key).setUrl(proxy.url()))) {
-            Queue queue = kariz.queue("java-drop-" + System.currentTimeMillis());
+        Target upstream = Target.parse(rawUrl);
+        try (TcpProxy proxy = new TcpProxy(rawUrl)) {
+            Transport transport = new Transport(proxy.url(), key, Duration.ofSeconds(30), upstream.address());
+            try {
+                runKeepsAckWhenConnectionDrops(new Queue(transport, "java-drop-" + System.currentTimeMillis(), null), proxy);
+            } finally {
+                transport.close();
+            }
+        }
+    }
+
+    private static void runKeepsAckWhenConnectionDrops(Queue queue, TcpProxy proxy) throws Exception {
             queue.create();
             queue.send(1);
 
@@ -154,16 +197,25 @@ class DisconnectTest {
             QueueStats info = queue.info();
             assertEquals(0, info.inFlight());
             assertEquals(0, info.ready());
-        }
     }
 
     @Test
     void reconnectsAndKeepsInFlightAckAcrossSocketDrop() throws Exception {
         String rawUrl = System.getenv("KARIZ_TEST_URL");
         String key = System.getenv("KARIZ_TEST_KEY");
-        try (TcpProxy proxy = new TcpProxy(rawUrl);
-             Kariz kariz = new Kariz(new KarizOptions().setApiKey(key).setUrl(proxy.url()))) {
-            Queue queue = kariz.queue("java-reconnect-" + System.currentTimeMillis());
+        Target upstream = Target.parse(rawUrl);
+        try (TcpProxy proxy = new TcpProxy(rawUrl)) {
+            Transport transport = new Transport(proxy.url(), key, Duration.ofSeconds(30), upstream.address());
+            try {
+                runReconnectsAndKeepsInFlightAckAcrossSocketDrop(
+                        new Queue(transport, "java-reconnect-" + System.currentTimeMillis(), null), proxy);
+            } finally {
+                transport.close();
+            }
+        }
+    }
+
+    private static void runReconnectsAndKeepsInFlightAckAcrossSocketDrop(Queue queue, TcpProxy proxy) throws Exception {
             queue.create();
 
             List<String> handled = new CopyOnWriteArrayList<>();
@@ -199,6 +251,5 @@ class DisconnectTest {
                 });
             }
             assertEquals(List.of("first", "second"), handled);
-        }
     }
 }

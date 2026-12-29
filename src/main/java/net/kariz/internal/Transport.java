@@ -33,12 +33,20 @@ public final class Transport {
     private final AtomicBoolean closed = new AtomicBoolean(false);
 
     public Transport(String url, String apiKey, Duration timeout) {
+        this(url, apiKey, timeout, null);
+    }
+
+    /** Creates a transport, optionally overriding the HTTP/2 :authority header (used by proxy tests). */
+    public Transport(String url, String apiKey, Duration timeout, String overrideAuthority) {
         Target target = Target.parse(url);
         NettyChannelBuilder builder = NettyChannelBuilder.forTarget(target.address())
                 .maxInboundMessageSize(MAX_MESSAGE_BYTES)
                 .keepAliveTime(310, TimeUnit.SECONDS)
                 .keepAliveTimeout(20, TimeUnit.SECONDS)
                 .userAgent(USER_AGENT);
+        if (overrideAuthority != null && !overrideAuthority.isEmpty()) {
+            builder.overrideAuthority(overrideAuthority);
+        }
         if (target.secure()) {
             try {
                 builder.useTransportSecurity().sslContext(GrpcSslContexts.forClient().build());
