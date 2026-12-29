@@ -125,6 +125,66 @@ publishing {
     }
 }
 
+val signingKey: Provider<String> = providers.environmentVariable("SIGNING_KEY")
+    .orElse(providers.gradleProperty("signingKey"))
+val signingPassword: Provider<String> = providers.environmentVariable("SIGNING_PASSWORD")
+    .orElse(providers.gradleProperty("signingPassword"))
+
+val centralPublishingRequested = provider {
+    gradle.startParameter.taskNames.any { it.contains("CentralPortal", ignoreCase = true) }
+}
+
+val signingRequested = provider {
+    centralPublishingRequested.get() ||
+        (signingKey.isPresent && gradle.startParameter.taskNames.any {
+            it.substringAfterLast(':').startsWith("sign", ignoreCase = true)
+        })
+}
+
 signing {
-    isRequired = project.hasProperty("signing.keyId")
+    if (signingKey.isPresent) {
+        // In-memory PGP signing via BouncyCastle: no local GnuPG installation required.
+        useInMemoryPgpKeys(signingKey.get(), signingPassword.getOrElse(""))
+    }
+    setRequired(signingRequested)
+}
+
+// Gradle 9's signing plugin requires explicitly attaching signatures to publications.
+publishing {
+    publications.withType<MavenPublication>().configureEach {
+        signing.sign(this)
+    }
+}
+
+tasks.withType<org.gradle.plugins.signing.Sign>().configureEach {
+    onlyIf { !centralPublishingRequested.get() || signingKey.isPresent }
+}
+
+val verifyMavenCentralCredentials = tasks.register("verifyMavenCentralCredentials") {
+    group = "publishing"
+    description = "Checks that Central Portal token and PGP signing key are configured."
+    val portalUsername = providers.gradleProperty("centralPortalUsername")
+        .orElse(providers.environmentVariable("CENTRAL_PORTAL_USERNAME"))
+    val portalPassword = providers.gradleProperty("centralPortalPassword")
+        .orElse(providers.environmentVariable("CENTRAL_PORTAL_PASSWORD"))
+    doFirst {
+        val missing = buildList {
+            if (!portalUsername.isPresent || portalUsername.get().isBlank()) add("CENTRAL_PORTAL_USERNAME")
+            if (!portalPassword.isPresent || portalPassword.get().isBlank()) add("CENTRAL_PORTAL_PASSWORD")
+            if (!signingKey.isPresent) add("SIGNING_KEY (ASCII-armored private PGP key)")
+        }
+        if (missing.isNotEmpty()) {
+            throw GradleException(
+                "Missing Maven Central credentials: " + missing.joinToString(", ") +
+                    "\nExport them as environment variables (or pass -PcentralPortalUsername / -PcentralPortalPassword / -PsigningKey)."
+            )
+        }
+    }
+}
+
+tasks.matching { it.name.startsWith("nmcpPublish") && it.name.contains("CentralPortal") }.configureEach {
+    dependsOn(verifyMavenCentralCredentials)
+}
+tasks.named("publishAggregationToCentralPortal") {
+    dependsOn(verifyMavenCentralCredentials)
 }
