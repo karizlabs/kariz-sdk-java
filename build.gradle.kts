@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "net.kariz"
-version = "0.1.3"
+version = "0.1.4"
 
 base {
     archivesName.set("kariz-sdk")
