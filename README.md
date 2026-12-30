@@ -244,4 +244,5 @@ This package is licensed under the [Apache License, Version 2.0](./LICENSE).
 ## Links
 
 - [KARIZ](https://kariz.net)
+- [Maven Central package](https://central.sonatype.com/artifact/net.kariz/kariz-sdk)
 - [Source code](https://github.com/karizlabs/kariz-sdk-java)
