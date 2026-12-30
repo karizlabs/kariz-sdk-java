@@ -91,13 +91,13 @@ import net.kariz.queue.SendOptions;
 import net.kariz.queue.SendResult;
 
 SendResult result = queue.send(
-        Map.of("orderId", "order-42"),
-        new SendOptions()
-                .setMessageId("order-42")   // Stable ID makes application-level retries idempotent
-                .setGroupId("customer-7")   // Messages in a group are delivered one at a time, in order
-                .setDelaySeconds(60)        // Or use .setScheduledAt(Instant.now().plusSeconds(60))
-                .setMaxAttempts(5)
-                .setHeaders(Map.of("source", "web")));
+    Map.of("orderId", "order-42"),
+    new SendOptions()
+        .setMessageId("order-42")   // Stable ID makes application-level retries idempotent
+        .setGroupId("customer-7")   // Messages in a group are delivered one at a time, in order
+        .setDelaySeconds(60)        // Or use .setScheduledAt(Instant.now().plusSeconds(60))
+        .setMaxAttempts(5)
+        .setHeaders(Map.of("source", "web")));
 
 System.out.println(result.messageId() + " " + result.duplicate());
 ```
@@ -122,8 +122,8 @@ Worker worker = queue.consume(message -> {
 
     sendEmail(data);
 }, new ConsumeOptions()
-        .setPrefetch(10)
-        .setOnError(error -> System.err.println(error.getMessage())));
+    .setPrefetch(10)
+    .setOnError(error -> System.err.println(error.getMessage())));
 ```
 
 `message.data()` returns decoded JSON (as `Map`/`List`/primitive), a `String` for text payloads or `byte[]` for binary payloads. Use `message.data(MyRecord.class)` to convert straight to a Java type. Delivery is **at least once**: a message can be delivered more than once, so make handlers safe to repeat. Use `message.id()` and `message.attempt()` to help identify deliveries.
@@ -136,8 +136,8 @@ Automatic lease renewal is **off by default**. Enable it for handlers that can r
 Worker worker = queue.consume(message -> {
     sendEmail(message.data());
 }, new ConsumeOptions()
-        .setAutoExtendLease(true)
-        .setLeaseDurationSeconds(60));
+    .setAutoExtendLease(true)
+    .setLeaseDurationSeconds(60));
 ```
 
 `leaseDurationSeconds` tells the consumer when to schedule renewals; it should match the queue's `visibilityTimeoutSeconds`. Set it to the queue's actual value when that value is not 60 seconds. Without renewal, a long-running handler may still be running when its message is delivered again.
@@ -218,7 +218,7 @@ Every operation also has an `...Async` variant returning `CompletableFuture`:
 
 ```java
 queue.sendAsync(Map.of("to", "user@example.com"))
-        .thenAccept(result -> System.out.println(result.messageId()));
+    .thenAccept(result -> System.out.println(result.messageId()));
 ```
 
 `worker.closeAsync()` and `kariz.closeAsync()` return `CompletableFuture<Void>` as well.
