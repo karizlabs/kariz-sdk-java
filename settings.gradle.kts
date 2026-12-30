@@ -16,7 +16,7 @@ nmcpSettings {
             .get()
         // Uploads to Central Portal for review, then click "Publish" on the portal UI.
         // Pass -PcentralPublishingType=AUTOMATIC to publish immediately after validation.
-        publishingType = providers.gradleProperty("centralPublishingType").orElse("USER_MANAGED").get()
+        publishingType = providers.gradleProperty("centralPublishingType").orElse("AUTOMATIC").get()
         publicationName = "kariz-sdk"
     }
 }
