@@ -12,7 +12,7 @@ Gradle (Kotlin DSL):
 
 ```kotlin
 dependencies {
-    implementation("net.kariz:kariz-sdk:0.1.0")
+    implementation("net.kariz:kariz-sdk:0.2.1")
 }
 ```
 
@@ -20,7 +20,7 @@ Gradle (Groovy DSL):
 
 ```groovy
 dependencies {
-    implementation 'net.kariz:kariz-sdk:0.1.0'
+    implementation 'net.kariz:kariz-sdk:0.2.1'
 }
 ```
 
@@ -30,7 +30,7 @@ Maven:
 <dependency>
   <groupId>net.kariz</groupId>
   <artifactId>kariz-sdk</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.1</version>
 </dependency>
 ```
 
