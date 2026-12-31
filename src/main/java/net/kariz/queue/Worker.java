@@ -344,7 +344,18 @@ public final class Worker implements AutoCloseable {
         }
     }
 
-    private record SessionResult(boolean received, Throwable error) {}
+    private static final class SessionResult {
+        final boolean received;
+        final Throwable error;
+
+        SessionResult(boolean received, Throwable error) {
+            this.received = received;
+            this.error = error;
+        }
+
+        boolean received() { return received; }
+        Throwable error() { return error; }
+    }
 
     private static final class SessionHandle {
         volatile boolean received;
@@ -431,24 +442,26 @@ public final class Worker implements AutoCloseable {
 
     private void onEvent(ConsumeResponse event) {
         switch (event.getEventCase()) {
-            case DELIVERY -> onDelivery(event.getDelivery());
-            case ACK_RESULT -> {
+            case DELIVERY:
+                onDelivery(event.getDelivery());
+                break;
+            case ACK_RESULT:
                 if (!event.getAckResult().getAccepted()) {
                     report(new KarizError(
                             KarizErrorCode.FAILED_PRECONDITION,
                             "the server did not accept the settlement: the message lease had expired"));
                 }
-            }
-            case NACK_RESULT -> {
+                break;
+            case NACK_RESULT:
                 if (!event.getNackResult().getAccepted()) {
                     report(new KarizError(
                             KarizErrorCode.FAILED_PRECONDITION,
                             "the server did not accept the settlement: the message lease had expired"));
                 }
-            }
-            default -> {
+                break;
+            default:
                 // extend_lease_result and unset events are informational only
-            }
+                break;
         }
     }
 
@@ -632,8 +645,11 @@ public final class Worker implements AutoCloseable {
 
     private void report(Throwable error) {
         Throwable cause = Errors.unwrap(error);
-        if (closing && cause instanceof KarizError ke && ke.code() == KarizErrorCode.UNKNOWN) {
-            return;
+        if (closing && cause instanceof KarizError) {
+            KarizError ke = (KarizError) cause;
+            if (ke.code() == KarizErrorCode.UNKNOWN) {
+                return;
+            }
         }
         if (closing && cause != null && io.grpc.Status.fromThrowable(cause).getCode() == io.grpc.Status.Code.CANCELLED) {
             return;

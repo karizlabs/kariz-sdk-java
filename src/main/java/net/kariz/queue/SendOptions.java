@@ -1,6 +1,8 @@
 package net.kariz.queue;
 
 import java.time.Instant;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -24,7 +26,7 @@ public class SendOptions {
         this.delaySeconds = other.delaySeconds;
         this.scheduledAt = other.scheduledAt;
         this.maxAttempts = other.maxAttempts;
-        this.headers = other.headers == null ? null : Map.copyOf(other.headers);
+        this.headers = other.headers == null ? null : Collections.unmodifiableMap(new HashMap<String, String>(other.headers));
     }
 
     /** Makes retries safe: sending the same ID with the same content again is a no-op. A random UUID is used when omitted. */
@@ -83,7 +85,7 @@ public class SendOptions {
     }
 
     public SendOptions setHeaders(Map<String, String> headers) {
-        this.headers = headers == null ? null : Map.copyOf(headers);
+        this.headers = headers == null ? null : Collections.unmodifiableMap(new HashMap<String, String>(headers));
         return this;
     }
 }

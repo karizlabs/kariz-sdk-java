@@ -2,6 +2,7 @@ package net.kariz;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -23,7 +24,7 @@ import net.kariz.queue.v1.ListQueuesRequest;
  * <pre>{@code
  * try (Kariz kariz = new Kariz(new KarizOptions().setApiKey("YOUR_KARIZ_API_KEY"))) {
  *     Queue queue = kariz.queue("welcome-emails");
- *     queue.send(Map.of("to", "user@example.com"));
+ *     queue.send(java.util.Collections.singletonMap("to", "user@example.com"));
  *     try (Worker worker = queue.consume(message -> {
  *         System.out.println(message.data());
  *     }, new ConsumeOptions().setPrefetch(10))) {
@@ -90,7 +91,7 @@ public final class Kariz implements AutoCloseable {
             ensureOpen();
             int size = Queue.validatePageSize(options);
             List<QueueInfo> all = new ArrayList<>();
-            return fetchQueuePages(size, "", all).thenApply(ignored -> List.copyOf(all));
+            return fetchQueuePages(size, "", all).thenApply(ignored -> Collections.unmodifiableList(new ArrayList<QueueInfo>(all)));
         });
     }
 

@@ -28,7 +28,18 @@ public final class Codec {
         return MAPPER;
     }
 
-    public record Encoded(byte[] payload, String contentType) {}
+    public static final class Encoded {
+        private final byte[] payload;
+        private final String contentType;
+
+        public Encoded(byte[] payload, String contentType) {
+            this.payload = payload;
+            this.contentType = contentType;
+        }
+
+        public byte[] payload() { return payload; }
+        public String contentType() { return contentType; }
+    }
 
     /**
      * Encodes a message body: String is sent as UTF-8 text, byte[] or ByteBuffer as raw bytes,
@@ -37,14 +48,14 @@ public final class Codec {
     public static Encoded encode(Object data) {
         byte[] payload;
         String contentType;
-        if (data instanceof String text) {
-            payload = text.getBytes(StandardCharsets.UTF_8);
+        if (data instanceof String) {
+            payload = ((String) data).getBytes(StandardCharsets.UTF_8);
             contentType = "text/plain; charset=utf-8";
-        } else if (data instanceof byte[] bytes) {
-            payload = bytes.clone();
+        } else if (data instanceof byte[]) {
+            payload = ((byte[]) data).clone();
             contentType = "application/octet-stream";
-        } else if (data instanceof ByteBuffer buffer) {
-            ByteBuffer slice = buffer.duplicate();
+        } else if (data instanceof ByteBuffer) {
+            ByteBuffer slice = ((ByteBuffer) data).duplicate();
             byte[] bytes = new byte[slice.remaining()];
             slice.get(bytes);
             payload = bytes;

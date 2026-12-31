@@ -26,7 +26,12 @@ java {
     withJavadocJar()
 }
 
-tasks.withType<JavaCompile>().configureEach {
+tasks.named<JavaCompile>("compileJava") {
+    options.release.set(8)
+    options.encoding = "UTF-8"
+}
+
+tasks.named<JavaCompile>("compileTestJava") {
     options.release.set(17)
     options.encoding = "UTF-8"
 }

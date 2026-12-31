@@ -24,22 +24,43 @@ public final class Errors {
     /** Converts a gRPC failure into a KarizError, preserving existing KarizError instances. */
     public static KarizError fromGrpc(Throwable error) {
         Throwable cause = unwrap(error);
-        if (cause instanceof KarizError karizError) {
-            return karizError;
+        if (cause instanceof KarizError) {
+            return (KarizError) cause;
         }
         Status status = Status.fromThrowable(cause);
-        KarizErrorCode code = switch (status.getCode()) {
-            case UNAUTHENTICATED -> KarizErrorCode.UNAUTHENTICATED;
-            case PERMISSION_DENIED -> KarizErrorCode.PERMISSION_DENIED;
-            case INVALID_ARGUMENT -> KarizErrorCode.INVALID_ARGUMENT;
-            case NOT_FOUND -> KarizErrorCode.NOT_FOUND;
-            case ALREADY_EXISTS -> KarizErrorCode.ALREADY_EXISTS;
-            case FAILED_PRECONDITION -> KarizErrorCode.FAILED_PRECONDITION;
-            case RESOURCE_EXHAUSTED -> KarizErrorCode.RESOURCE_EXHAUSTED;
-            case UNAVAILABLE -> KarizErrorCode.UNAVAILABLE;
-            case DEADLINE_EXCEEDED -> KarizErrorCode.TIMEOUT;
-            default -> KarizErrorCode.UNKNOWN;
-        };
+        KarizErrorCode code;
+        switch (status.getCode()) {
+            case UNAUTHENTICATED:
+                code = KarizErrorCode.UNAUTHENTICATED;
+                break;
+            case PERMISSION_DENIED:
+                code = KarizErrorCode.PERMISSION_DENIED;
+                break;
+            case INVALID_ARGUMENT:
+                code = KarizErrorCode.INVALID_ARGUMENT;
+                break;
+            case NOT_FOUND:
+                code = KarizErrorCode.NOT_FOUND;
+                break;
+            case ALREADY_EXISTS:
+                code = KarizErrorCode.ALREADY_EXISTS;
+                break;
+            case FAILED_PRECONDITION:
+                code = KarizErrorCode.FAILED_PRECONDITION;
+                break;
+            case RESOURCE_EXHAUSTED:
+                code = KarizErrorCode.RESOURCE_EXHAUSTED;
+                break;
+            case UNAVAILABLE:
+                code = KarizErrorCode.UNAVAILABLE;
+                break;
+            case DEADLINE_EXCEEDED:
+                code = KarizErrorCode.TIMEOUT;
+                break;
+            default:
+                code = KarizErrorCode.UNKNOWN;
+                break;
+        }
         String description = status.getDescription();
         String message = (description != null && !description.isEmpty())
                 ? description

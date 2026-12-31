@@ -14,7 +14,9 @@ public final class Futures {
     private Futures() {}
 
     public static <T> CompletableFuture<T> failedFuture(Throwable error) {
-        return CompletableFuture.failedFuture(error);
+        CompletableFuture<T> future = new CompletableFuture<T>();
+        future.completeExceptionally(error);
+        return future;
     }
 
     /** Runs an async body so synchronous validation failures are delivered on the returned future. */
@@ -43,22 +45,22 @@ public final class Futures {
 
     public static RuntimeException propagate(Throwable error) {
         Throwable cause = Errors.unwrap(error);
-        if (cause instanceof KarizError karizError) {
-            return karizError;
+        if (cause instanceof KarizError) {
+            return (KarizError) cause;
         }
-        if (cause instanceof NonRetryableError nonRetryable) {
-            return nonRetryable;
+        if (cause instanceof NonRetryableError) {
+            return (NonRetryableError) cause;
         }
-        if (cause instanceof RuntimeException runtimeException
+        if (cause instanceof RuntimeException
                 && !(cause instanceof java.util.concurrent.CompletionException)) {
-            return runtimeException;
+            return (RuntimeException) cause;
         }
         return Errors.fromGrpc(cause);
     }
 
     /** Bridges a gRPC ListenableFuture to a CompletableFuture with cancellation propagation. */
     public static <T> CompletableFuture<T> fromListenable(ListenableFuture<T> future) {
-        CompletableFuture<T> result = new CompletableFuture<>() {
+        CompletableFuture<T> result = new CompletableFuture<T>() {
             private static final long serialVersionUID = 1L;
 
             @Override

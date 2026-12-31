@@ -1,5 +1,8 @@
 package net.kariz.internal;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ScheduledExecutorService;
@@ -18,8 +21,9 @@ public final class Retry {
      * A key created a moment ago may not have reached Queue yet, and Queue answers
      * permission_denied for unknown keys.
      */
-    public static final Set<KarizErrorCode> RETRYABLE = Set.of(
-            KarizErrorCode.UNAVAILABLE, KarizErrorCode.PERMISSION_DENIED);
+    public static final Set<KarizErrorCode> RETRYABLE = Collections.unmodifiableSet(
+            new HashSet<KarizErrorCode>(Arrays.asList(
+                    KarizErrorCode.UNAVAILABLE, KarizErrorCode.PERMISSION_DENIED)));
 
     private static final ScheduledThreadPoolExecutor SCHEDULER = createScheduler();
 

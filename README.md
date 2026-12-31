@@ -2,7 +2,7 @@
 
 The official KARIZ Queue client for Java. Publish messages, run workers, manage queues, and inspect or redrive dead letters.
 
-- **Java:** 17 or newer
+- **Java:** 8 or newer
 - **Transport:** gRPC with TLS; local endpoints use insecure gRPC
 - **Delivery:** at least once, with retries and dead-letter support
 

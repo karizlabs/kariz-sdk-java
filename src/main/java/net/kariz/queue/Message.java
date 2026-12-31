@@ -2,6 +2,7 @@ package net.kariz.queue;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -63,7 +64,7 @@ public final class Message {
         this.data = data;
         this.body = body == null ? new byte[0] : body.clone();
         this.contentType = contentType;
-        this.headers = headers == null ? Map.of() : Collections.unmodifiableMap(Map.copyOf(headers));
+        this.headers = headers == null ? Collections.<String, String>emptyMap() : Collections.unmodifiableMap(new HashMap<String, String>(headers));
         this.attempt = attempt;
         this.groupId = groupId == null ? "" : groupId;
         this.stopKeeper = stopKeeper;
@@ -88,7 +89,7 @@ public final class Message {
     }
 
     /**
-     * Converts the body to a specific Java type (for example a record or POJO) with Jackson.
+     * Converts the body to a specific Java type (for example a POJO) with Jackson.
      * Throws {@link net.kariz.NonRetryableError} when the payload cannot be converted, so with
      * auto-ack enabled the message goes straight to dead letters instead of being retried.
      */

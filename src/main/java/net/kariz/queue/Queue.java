@@ -4,12 +4,13 @@ import com.google.protobuf.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import net.kariz.internal.Codec;
 import net.kariz.internal.Errors;
@@ -124,7 +125,7 @@ public final class Queue {
                     .setMessageId(messageId)
                     .setGroupId(opts.getGroupId() != null ? opts.getGroupId() : "")
                     .setDelaySeconds(delay != null ? delay : 0)
-                    .putAllHeaders(opts.getHeaders() != null ? opts.getHeaders() : Map.of());
+                    .putAllHeaders(opts.getHeaders() != null ? opts.getHeaders() : Collections.<String, String>emptyMap());
             if (maxAttempts != null) {
                 builder.setMaxAttempts(maxAttempts);
             }
@@ -296,7 +297,7 @@ public final class Queue {
             transport.ensureOpen();
             int size = validatePageSize(options);
             List<DeadLetter> all = new ArrayList<>();
-            return fetchDeadLetterPages(size, "", all).thenApply(ignored -> List.copyOf(all));
+            return fetchDeadLetterPages(size, "", all).thenApply(ignored -> Collections.unmodifiableList(new ArrayList<DeadLetter>(all)));
         });
     }
 
@@ -482,7 +483,7 @@ public final class Queue {
     // Shared helpers (also used by Kariz)
     // ------------------------------------------------------------------
 
-    <T> CompletableFuture<T> callWithRetry(Supplier<CompletableFuture<T>> call) {
+    <T> CompletableFuture<T> callWithRetry(java.util.function.Supplier<CompletableFuture<T>> call) {
         return Retry.withRetry(call, 4, 200, transport::isClosed);
     }
 
@@ -501,7 +502,7 @@ public final class Queue {
                 raw.getGroupId(),
                 raw.getContentType(),
                 raw.getPayloadSize(),
-                Map.copyOf(raw.getHeadersMap()),
+                Collections.unmodifiableMap(new HashMap<String, String>(raw.getHeadersMap())),
                 raw.getAttemptCount(),
                 raw.getRedriveCount(),
                 raw.getLastErrorCode(),

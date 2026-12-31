@@ -2,6 +2,8 @@ package net.kariz.queue;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -26,7 +28,7 @@ public class RedriveOptions {
 
     /** Redrives only the given message IDs. */
     public static RedriveOptions ids(Collection<String> messageIds) {
-        return new RedriveOptions().setMessageIds(List.copyOf(messageIds));
+        return new RedriveOptions().setMessageIds(Collections.unmodifiableList(new ArrayList<String>(messageIds)));
     }
 
     public List<String> getMessageIds() {
@@ -34,7 +36,7 @@ public class RedriveOptions {
     }
 
     public RedriveOptions setMessageIds(List<String> messageIds) {
-        this.messageIds = messageIds == null ? null : List.copyOf(messageIds);
+        this.messageIds = messageIds == null ? null : Collections.unmodifiableList(new ArrayList<String>(messageIds));
         return this;
     }
 
